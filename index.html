@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fair play rotation</title>
+<meta name="claude:search" content="A basketball playing-time planner for youth teams. Tick the players who showed up, put them in order, and it builds lineups for 8 shifts (two per quarter) so everyone plays as equally as possible. Shows who is on the floor each shift and a printable bench sheet. Also called a rotation chart, substitution planner or minutes tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#141414,#f2f2f2);--court:#e8722a;--courtd:#b8521a;--wood:light-dark(#f6e3c8,#2a1f16);--line:light-dark(#d9d2c7,#3a3a3a);--mute:light-dark(#5d5750,#b3aca4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}
+h2{font-size:22px;margin-bottom:12px}
+.band{padding:clamp(20px,4vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--court);color:#fff}
+header p{margin:6px 0 0;max-width:60ch;font-size:17px}
+.app{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--wood);border-radius:14px;padding:18px}
+label{font-weight:600;font-size:14px;display:block;margin:0 0 4px}
+input[type=text],input[type=date]{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+button{font:inherit;font-weight:600;min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0 14px}
+button.go{background:var(--court);border-color:var(--court);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--court);outline-offset:2px}
+.row{display:flex;gap:8px;margin-bottom:12px}
+.row>*:first-child{flex:1}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+li label{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-weight:400;font-size:16px;min-height:44px;cursor:pointer}
+li input{width:22px;height:22px;accent-color:var(--court)}
+li .n{width:1.6em;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+li.out .nm{color:var(--mute);text-decoration:line-through}
+li button{padding:0;border:0;background:none;color:var(--mute)}
+.count{margin:12px 0 0;font-weight:600}
+.count.bad{color:#c0392b}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:16px}
+.shifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:24px}
+.sh{border:2px solid var(--court);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.sh h3{margin:0 0 6px;font-size:14px;color:var(--courtd);font-weight:800}
+:root[data-theme=dark] .sh h3{color:var(--court)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sh h3{color:var(--court)}}
+.sh ul{margin:0;padding:0;list-style:none}
+.sh li{border:0;padding:1px 0;font-size:15px}
+.sh .in{font-weight:600}
+.sh .in::after{content:" in";font-weight:400;font-size:12px;color:var(--court)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 6px;text-align:center}
+th{font-size:13px;background:var(--wood)}
+td.p{text-align:left;font-weight:600;white-space:nowrap}
+td.on{background:var(--court);color:#fff;font-weight:800}
+.q{border-left:3px solid var(--ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.note{background:var(--wood);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:15px}
+.empty{padding:30px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mute)}
+.ponly{display:none}
+@media print{
+ @page{margin:12mm}
+ header,.panel,.tools,.note,.shifts,.noprint{display:none!important}
+ .ponly{display:block}
+ .band{padding:0}
+ .app{display:block}
+ body{background:#fff;color:#000;font-size:13px}
+ th{background:#eee}
+ td.on{background:#fff;color:#000}
+ td.on::before{content:"\2610  ";font-weight:400}
+ th,td{border-color:#888;padding:7px 4px}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Fair play rotation</h1>
+<p>Tick who showed up, set the order, and get lineups for all 8 shifts: a change at the midpoint of every quarter, with playing time as equal as it can be.</p>
+</div></header>
+
+<main class="band"><div class="wrap app">
+<section class="panel" aria-labelledby="rh">
+<h2 id="rh">Roster</h2>
+<form id="addf" class="row">
+<input type="text" id="newname" placeholder="Add a player" autocomplete="off" aria-label="Player name">
+<button type="submit" class="go">Add</button>
+</form>
+<ol id="roster"></ol>
+<p id="count" class="count"></p>
+<p class="small">Players higher in the list get any extra shift when minutes can't split evenly. Use the arrows to reorder. Your roster is saved on this device.</p>
+<p class="small" id="samp">Sample names shown. Clear them and add your team.</p>
+<div class="tools"><button type="button" id="clear">Clear roster</button></div>
+</section>
+
+<section aria-labelledby="lh">
+<div class="ponly"><h2>Bench sheet</h2></div>
+<div class="meta">
+<div><label for="team">Team</label><input type="text" id="team" placeholder="Team name"></div>
+<div><label for="gdate">Game date</label><input type="date" id="gdate"></div>
+</div>
+<p class="ponly" id="pmeta"></p>
+<h2 id="lh" class="noprint">Lineups</h2>
+<div id="out"></div>
+</section>
+</div></main>
+
+<script>
+{
+const KEY='fairplay.v1';
+const SHIFTS=['Q1 1st','Q1 2nd','Q2 1st','Q2 2nd','Q3 1st','Q3 2nd','Q4 1st','Q4 2nd'];
+const SAMPLE=['Ava','Ben','Chloe','Diego','Ella','Finn','Grace','Hugo','Isla'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={players:SAMPLE.map(n=>({n,here:true})),team:'',sample:true};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.players))st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+function rotation(names){
+  const n=names.length,grid=names.map(()=>Array(8).fill(false));
+  for(let s=0;s<8;s++)for(let k=0;k<5;k++)grid[(5*s+k)%n][s]=true;
+  return grid;
+}
+
+function drawRoster(){
+  $('roster').innerHTML=st.players.map((p,i)=>`<li class="${p.here?'':'out'}">
+<label><input type="checkbox" data-i="${i}" ${p.here?'checked':''}><span class="nm">${esc(p.n)}</span></label>
+<button type="button" data-up="${i}" aria-label="Move ${esc(p.n)} up">▲</button>
+<button type="button" data-dn="${i}" aria-label="Move ${esc(p.n)} down">▼</button>
+<button type="button" data-rm="${i}" aria-label="Remove ${esc(p.n)}">✕</button></li>`).join('');
+  $('samp').style.display=st.sample?'':'none';
+}
+
+function drawOut(){
+  const here=st.players.filter(p=>p.here).map(p=>p.n);
+  const c=here.length,ok=c>=6&&c<=12;
+  $('count').textContent=`${c} player${c==1?'':'s'} here today`+(ok?'':c<6?' (need at least 6)':' (12 is the most this plans for)');
+  $('count').className='count'+(ok?'':' bad');
+  if(!ok){$('out').innerHTML=`<div class="empty">Tick between 6 and 12 players to see the lineups.</div>`;return}
+  const g=rotation(here),tot=g.map(r=>r.filter(Boolean).length);
+  const q=Math.floor(40/c),r=40%c;
+  const cards=SHIFTS.map((s,j)=>{
+    const on=here.filter((_,i)=>g[i][j]);
+    return `<div class="sh"><h3>${s}</h3><ul>${on.map(nm=>{const i=here.indexOf(nm);const isIn=j>0&&!g[i][j-1];return `<li class="${isIn?'in':''}">${esc(nm)}</li>`}).join('')}</ul></div>`}).join('');
+  const head=`<tr><th>Player</th>${SHIFTS.map((s,j)=>`<th class="${j%2==0&&j?'q':''}">${s.replace(' ','<br>')}</th>`).join('')}<th>Total</th></tr>`;
+  const rows=here.map((nm,i)=>`<tr><td class="p">${esc(nm)}</td>${g[i].map((v,j)=>`<td class="${v?'on':''} ${j%2==0&&j?'q':''}">${v?'●':''}</td>`).join('')}<td>${tot[i]}</td></tr>`).join('');
+  const fair=r?`Each player gets ${q} shifts, and the first ${r} in the list get ${q+1}.`:`Every player gets exactly ${q} shifts.`;
+  const sit=c<=10?'Nobody sits two shifts in a row.':'Some players sit two shifts in a row, which can\'t be avoided with this many players, but never more than two.';
+  $('out').innerHTML=`<div class="shifts">${cards}</div>
+<h2 class="noprint">Playing time</h2>
+<div class="scroll"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+<p class="note">${fair} ${sit} Bold names in the lineups are coming in off the bench.</p>
+<div class="tools"><button type="button" class="go" id="print">Print bench sheet</button></div>
+<p class="small" id="ptip" hidden>Printing is blocked in this view. Open the page in its own browser tab, or use your browser's Print or Share menu.</p>`;
+}
+
+function draw(){drawRoster();drawOut();
+  const d=$('gdate').value;
+  $('pmeta').textContent=[st.team,d].filter(Boolean).join(' · ')+(st.team||d?' · ':'')+'Tick each box as the player goes in.';
+}
+
+$('team').value=st.team||'';
+{const t=new Date();$('gdate').value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
+
+$('addf').addEventListener('submit',e=>{e.preventDefault();const v=$('newname').value.trim();if(!v)return;
+  if(st.sample){st.players=[];st.sample=false}
+  st.players.push({n:v,here:true});$('newname').value='';save();draw();$('newname').focus()});
+$('roster').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){st.players[i].here=e.target.checked;save();draw()}});
+$('roster').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const P=st.players;
+  if(b.dataset.up){const i=+b.dataset.up;if(i>0)[P[i-1],P[i]]=[P[i],P[i-1]]}
+  else if(b.dataset.dn){const i=+b.dataset.dn;if(i<P.length-1)[P[i+1],P[i]]=[P[i],P[i+1]]}
+  else if(b.dataset.rm){P.splice(+b.dataset.rm,1)}
+  save();draw()});
+$('clear').addEventListener('click',()=>{st.players=[];st.sample=false;save();draw();$('newname').focus()});
+$('team').addEventListener('input',()=>{st.team=$('team').value;save();draw()});
+$('gdate').addEventListener('change',draw);
+$('out').addEventListener('click',e=>{if(e.target.id!=='print')return;
+  try{window.print()}catch(err){}
+  if(window.top!==window)$('ptip').hidden=false});
+draw();
+}
+</script>
+</body>
+</html>
